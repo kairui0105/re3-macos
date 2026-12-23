@@ -49,9 +49,9 @@ models_dir() {
 is_game_dir() {
   [ -n "${1:-}" ] && [ -d "$1" ] || return 1
   _m="$(models_dir "$1")" || return 1
-  ci_path "$_m" "gta3.img" >/dev/null 2>&1 && return 0
-  ci_path "$_m" "peds.txd"  >/dev/null 2>&1 && return 0
-  return 1
+  ci_path "$_m" "gta3.img" >/dev/null 2>&1 || return 1
+  ci_path "$_m" "fonts.txd" >/dev/null 2>&1 || return 1
+  return 0
 }
 
 # Accept a parent folder that contains exactly one valid game subfolder.
@@ -89,8 +89,8 @@ AS
   GAME="$(resolve_game "$SEL" 2>/dev/null)" || GAME=""
   if [ -z "$GAME" ]; then
     echo "[launcher] INVALID: $SEL" | tee -a "$LOG"
-    echo "[launcher] 未找到 models/gta3.img 或 models/peds.txd，请选择真正的 GTA III 游戏根目录。" | tee -a "$LOG"
-    osascript -e 'display alert "不是 GTA III 游戏目录" message "所选文件夹里没有 models/gta3.img 之类的游戏文件。\n请选择安装 GTA III 后的根目录（里面能看到 models、audio、data 文件夹）。" as warning' >/dev/null 2>&1
+    echo "[launcher] 未找到 models/gta3.img 或 models/fonts.txd，游戏文件可能不完整。" | tee -a "$LOG"
+    osascript -e 'display alert "GTA III 游戏文件不完整" message "所选目录里缺少 models/gta3.img 或 models/fonts.txd。\n请选择完整解压后的 GTA III PC 版游戏根目录（里面能看到 models、audio、data 文件夹，且 models 内包含 gta3.img 与 fonts.txd）。" as warning' >/dev/null 2>&1
   fi
 done
 

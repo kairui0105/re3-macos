@@ -1,0 +1,31 @@
+diff --git a/src/skel/glfw/glfw.cpp b/src/skel/glfw/glfw.cpp
+index 4ee6d59..de99865 100644
+--- a/src/skel/glfw/glfw.cpp
++++ b/src/skel/glfw/glfw.cpp
+@@ -458,17 +458,17 @@ psInitialize(void)
+ 	debug("Available physical memory %u\n", memstats.dwAvailPhys);
+ #elif defined (__APPLE__)
+ 	uint64_t size = 0;
+-	uint64_t page_size = 0;
+ 	size_t uint64_len = sizeof(uint64_t);
+-	size_t ull_len = sizeof(unsigned long long);
+-	sysctl((int[]){CTL_HW, HW_PAGESIZE}, 2, &page_size, &ull_len, NULL, 0);
+ 	sysctl((int[]){CTL_HW, HW_MEMSIZE}, 2, &size, &uint64_len, NULL, 0);
+-	vm_statistics_data_t vm_stat;
+-	mach_msg_type_number_t count = HOST_VM_INFO_COUNT;
+-	host_statistics(mach_host_self(), HOST_VM_INFO, (host_info_t)&vm_stat, &count);
+-	_dwMemAvailPhys = (uint64_t)(vm_stat.free_count * page_size);
+-	debug("Physical memory size %llu\n", _dwMemAvailPhys);
+-	debug("Available physical memory %llu\n", size);
++	// macOS "free" pages are tiny because of the file cache. Use total RAM
++	// (capped at 4 GiB) so the streaming budget stays realistic instead of
++	// collapsing to ~100 MB and spinning forever in MakeSpaceFor().
++	if (size == 0)
++		size = 1024ULL * 1024 * 1024;
++	if (size > 4ULL * 1024 * 1024 * 1024)
++		size = 4ULL * 1024 * 1024 * 1024;
++	_dwMemAvailPhys = (uint64_t)size;
++	debug("Physical memory size %llu\n", (unsigned long long)size);
+ #else
+  	struct sysinfo systemInfo;
+ 	sysinfo(&systemInfo);
