@@ -1,0 +1,20 @@
+diff --git a/src/core/FileMgr.cpp b/src/core/FileMgr.cpp
+index 32aa404..db81414 100644
+--- a/src/core/FileMgr.cpp
++++ b/src/core/FileMgr.cpp
+@@ -236,8 +236,15 @@ CFileMgr::SetDir(const char *dir)
+ void
+ CFileMgr::SetDirMyDocuments(void)
+ {
++#if defined(_WIN32)
+ 	SetDir("");	// better start at the root if user directory is relative
+ 	mychdir(_psGetUserFilesFolder());
++#else
++	// On POSIX the "My Documents" folder is a relative path, and restoring the
++	// game directory afterwards is unreliable. Keep the current (game) directory
++	// so that relative asset paths such as MODELS/FONTS.TXD still resolve.
++	SetDir("");
++#endif
+ }
+ 
+ ssize_t
