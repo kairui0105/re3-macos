@@ -1,0 +1,18 @@
+diff --git a/src/gl/gl3device.cpp b/src/gl/gl3device.cpp
+index 521ba40..3dbf44f 100644
+--- a/src/gl/gl3device.cpp
++++ b/src/gl/gl3device.cpp
+@@ -1716,6 +1716,13 @@ startGLFW(void)
+ 		glfwWindowHint(GLFW_CLIENT_API, profiles[i].gl);
+ 		glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, profiles[i].major);
+ 		glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, profiles[i].minor);
++		// macOS only exposes OpenGL >= 3.2 through a forward-compatible core
++		// profile. Without these hints the 3.3 context request fails and GLFW
++		// silently falls back to OpenGL 2.1, which breaks the GL3 renderer.
++		if(profiles[i].gl == GLFW_OPENGL_API && profiles[i].major >= 3){
++			glfwWindowHint(GLFW_OPENGL_FORWARD_COMPAT, GL_TRUE);
++			glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
++		}
+ 
+ 		if(mode->flags & VIDEOMODEEXCLUSIVE)
+ 			win = glfwCreateWindow(mode->mode.width, mode->mode.height, glGlobals.winTitle, glGlobals.monitor, nil);

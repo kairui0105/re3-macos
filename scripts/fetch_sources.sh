@@ -51,3 +51,14 @@ for p in "$ROOT"/patches/*.patch; do
   fi
 done
 
+# Patches that live inside the librw submodule.
+for p in "$ROOT"/patches/librw/*.patch; do
+  [ -e "$p" ] || continue
+  if git -C vendor/librw apply --check "$p" 2>/dev/null; then
+    git -C vendor/librw apply "$p"
+    echo ">> applied librw/$(basename "$p")"
+  else
+    echo ">> skipped librw/$(basename "$p") (already applied or conflicting)"
+  fi
+done
+
