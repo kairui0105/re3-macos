@@ -6,7 +6,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 BIN="${1:?universal binary required}"
 OUT="${2:-$ROOT/dist}"
-PKG="$OUT/GTA-III-re3-macos-universal"
+NAME="${PKG_NAME:-GTA-III-re3-macos-universal}"
+PKG="$OUT/$NAME"
 APP="$PKG/GTA III.app"
 SRC="${SRC_DIR:-$ROOT/.deps/re3}"
 
@@ -55,8 +56,8 @@ exec "./GTA III.app/Contents/MacOS/re3" "$@"
 CMD
 chmod +x "$PKG/运行 GTA III.command"
 
-rm -f "$OUT/GTA-III-re3-macos-universal.zip"
-ditto -c -k --keepParent "$PKG" "$OUT/GTA-III-re3-macos-universal.zip"
+rm -f "$OUT/$NAME.zip"
+ditto -c -k --keepParent "$PKG" "$OUT/$NAME.zip"
 
 echo ">> app: $APP"
-echo ">> zip: $OUT/GTA-III-re3-macos-universal.zip"
+echo ">> zip: $OUT/$NAME.zip"

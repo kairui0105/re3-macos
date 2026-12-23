@@ -1,0 +1,60 @@
+name: release-arm64
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag'
+        required: true
+        default: 'v1.0.0-arm64'
+
+permissions:
+  contents: write
+
+jobs:
+  release-arm64:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: brew install glfw openal-soft mpg123
+
+      - name: Fetch re3 sources
+        run: bash scripts/fetch_sources.sh
+
+      - name: Build re3 (arm64)
+        run: bash scripts/build.sh arm64
+
+      - name: Package .app (arm64)
+        env:
+          PKG_NAME: GTA-III-re3-macos-arm64
+        run: bash scripts/make_app.sh "$PWD/build/arm64/src/re3" "$PWD/dist"
+
+      - name: Checksums
+        run: cd dist && shasum -a 256 *.zip > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          name: GTA III (re3) macOS arm64 ${{ inputs.tag }}
+          files: |
+            dist/GTA-III-re3-macos-arm64.zip
+            dist/SHA256SUMS.txt
+          body: |
+            ## GTA III (re3) — macOS arm64（Apple Silicon）
+
+            仅 **arm64**（M 系列芯片）。Intel/Universal 版本稍后发布。
+
+            ### 运行
+            1. 解压 `GTA-III-re3-macos-arm64.zip`，得到 `GTA III.app`。
+            2. 首次打开若提示“已损坏/无法验证开发者”：
+               ```
+               xattr -cr "GTA III.app"
+               codesign --force --deep --sign - "GTA III.app"
+               ```
+            3. 把 GTA III 正版游戏文件放进 `GTA III.app/Contents/Resources/game/`（或 `~/GTA3/`）。
+            4. 双击启动。
+
+            > 不含任何游戏资源；re3 为 GTA III 逆向重实现，仅供个人研究使用。
