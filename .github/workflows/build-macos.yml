@@ -1,0 +1,112 @@
+name: build-macos-universal
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Optional tag to publish a release for (e.g. v1.0.0)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: build (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15-intel
+            arch: x86_64
+          - runner: macos-15
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Runner info
+        run: uname -m && sw_vers
+
+      - name: Install dependencies
+        run: brew install glfw openal-soft mpg123
+
+      - name: Fetch re3 sources
+        run: bash scripts/fetch_sources.sh
+
+      - name: Build re3 (${{ matrix.arch }})
+        run: bash scripts/build.sh ${{ matrix.arch }}
+
+      - name: Upload slice
+        uses: actions/upload-artifact@v4
+        with:
+          name: re3-${{ matrix.arch }}
+          path: build/${{ matrix.arch }}/src/re3
+          if-no-files-found: error
+
+  package:
+    name: package universal app + release
+    needs: build
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download slices
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Create universal binary
+        run: |
+          set -euo pipefail
+          lipo -create -output re3-universal artifacts/re3-x86_64/re3 artifacts/re3-arm64/re3
+          echo "--- lipo ---"; lipo -info re3-universal
+          echo "--- file ---"; file re3-universal
+
+      - name: Fetch sources (for bundled gamefiles)
+        run: bash scripts/fetch_sources.sh
+
+      - name: Package .app
+        run: bash scripts/make_app.sh "$PWD/re3-universal" "$PWD/dist"
+
+      - name: Checksums
+        run: cd dist && shasum -a 256 *.zip > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      - name: Upload packaged app
+        uses: actions/upload-artifact@v4
+        with:
+          name: GTA-III-re3-macos-universal
+          path: dist
+          if-no-files-found: error
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/') || inputs.release_tag != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
+          name: GTA III (re3) macOS Universal ${{ inputs.release_tag || github.ref_name }}
+          files: |
+            dist/GTA-III-re3-macos-universal.zip
+            dist/SHA256SUMS.txt
+          body: |
+            ## GTA III (re3) — macOS 通用二进制
+
+            由 re3 源码在本仓库的 macOS CI 上编译，包含 **x86_64 + arm64** 两个架构（Universal Binary）。
+
+            ### 安装 / 运行
+            1. 下载并解压 `GTA-III-re3-macos-universal.zip`，得到 `GTA III.app`。
+            2. 首次打开若提示“已损坏 / 无法验证开发者”，在终端执行：
+               ```
+               xattr -cr "/Applications/GTA III.app"
+               codesign --force --deep --sign - "/Applications/GTA III.app"
+               ```
+               然后右键 → 打开。
+            3. 把 **GTA III 正版游戏文件**（`models/`、`audio/`、`anim/`、`data/` 等）复制到
+               `GTA III.app/Contents/Resources/game/` 内，或放到 `~/GTA3/`。
+            4. 双击 `GTA III.app` 启动。
+
+            > 本包不包含任何 GTA III 游戏资源，仅包含 re3 引擎代码。你需要自备正版游戏文件。
+            > re3 是 GTA III 的逆向重实现，仅供个人研究使用，请勿用于商业分发。
