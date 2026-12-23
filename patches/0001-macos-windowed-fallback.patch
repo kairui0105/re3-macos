@@ -1,0 +1,27 @@
+diff --git a/src/skel/glfw/glfw.cpp b/src/skel/glfw/glfw.cpp
+index baed900..4ee6d59 100644
+--- a/src/skel/glfw/glfw.cpp
++++ b/src/skel/glfw/glfw.cpp
+@@ -764,10 +764,19 @@ psSelectDevice()
+ 		}
+ 
+ 		if(bestFsMode < 0){
+-			printf("WARNING: Cannot find desired video mode, selecting device cancelled\n");
+-			return FALSE;
++			// macOS/GLFW may only expose the desktop (windowed) mode, so no
++			// exclusive fullscreen mode exists. Fall back to windowed instead
++			// of aborting the whole engine start.
++			if(bestWndMode >= 0){
++				GcurSelVM = bestWndMode;
++				FrontEndMenuManager.m_nPrefsWindowed = 1;
++			}else{
++				printf("WARNING: Cannot find desired video mode, selecting device cancelled\n");
++				return FALSE;
++			}
++		}else{
++			GcurSelVM = bestFsMode;
+ 		}
+-		GcurSelVM = bestFsMode;
+ 
+ 		FrontEndMenuManager.m_nDisplayVideoMode = GcurSelVM;
+ 		FrontEndMenuManager.m_nPrefsVideoMode = FrontEndMenuManager.m_nDisplayVideoMode;

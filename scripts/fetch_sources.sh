@@ -39,3 +39,15 @@ echo ">> initialising librw submodule (pinned by the re3 tree)"
 git submodule sync --recursive
 git submodule update --init --depth 1 vendor/librw
 ( cd vendor/librw && echo ">> librw at $(git rev-parse --short HEAD)" )
+
+# Apply local portability patches (e.g. macOS windowed-mode fallback).
+for p in "$ROOT"/patches/*.patch; do
+  [ -e "$p" ] || continue
+  if git apply --check "$p" 2>/dev/null; then
+    git apply "$p"
+    echo ">> applied $(basename "$p")"
+  else
+    echo ">> skipped $(basename "$p") (already applied or conflicting)"
+  fi
+done
+
